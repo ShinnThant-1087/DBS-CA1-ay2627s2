@@ -296,3 +296,38 @@ BEGIN
 END;
 $$
 LANGUAGE plpgsql;
+
+-- Retrieve sale order summary with optional filters
+CREATE OR REPLACE FUNCTION get_sale_order_summary(
+    IN p_start_date DATE DEFAULT NULL,
+    IN p_end_date DATE DEFAULT NULL,
+    IN p_status VARCHAR(50) DEFAULT NULL
+)
+RETURNS TABLE (
+    status VARCHAR(50),
+    gender CHAR(1),
+    total_orders BIGINT,
+    total_items_sold BIGINT,
+    total_revenue NUMERIC(12, 2)
+)
+AS $$
+BEGIN
+    RETURN QUERY
+    SELECT 
+        so.status,
+        m.gender,
+        COUNT(DISTINCT so.id) AS total_orders,
+        SUM(soi.quantity) AS total_items_sold,
+        SUM(soi.quantity * p.unit_price)::NUMERIC(12, 2) AS total_revenue
+    FROM sale_order so
+    JOIN member m ON so.member_id = m.id
+    JOIN sale_order_item soi ON so.id = soi.sale_order_id
+    JOIN product p ON soi.product_id = p.id
+    WHERE (p_start_date IS NULL OR so.order_datetime::DATE >= p_start_date)
+      AND (p_end_date IS NULL OR so.order_datetime::DATE <= p_end_date)
+      AND (p_status IS NULL OR UPPER(so.status) = UPPER(p_status))
+    GROUP BY so.status, m.gender
+    ORDER BY total_revenue DESC;
+END;
+$$
+LANGUAGE plpgsql;
