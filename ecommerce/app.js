@@ -6,6 +6,7 @@ const authRoutes = require("./routes/auth");
 const productRoutes = require("./routes/products");
 const reviewsRoutes = require("./routes/reviews");
 const commentsRoutes = require("./routes/comments");
+const ordersRoutes = require("./routes/orders");
 
 const app = express();
 
@@ -18,6 +19,7 @@ app.use("/api/auth", authRoutes);
 app.use("/api/product", productRoutes);
 app.use("/api/reviews", reviewsRoutes);
 app.use("/api/comments", commentsRoutes);
+app.use("/api/orders", ordersRoutes);
 
 // Serve HTML pages
 app.get("/", (req, res) => {
