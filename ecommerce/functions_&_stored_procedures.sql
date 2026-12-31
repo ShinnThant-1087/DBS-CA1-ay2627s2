@@ -298,36 +298,51 @@ $$
 LANGUAGE plpgsql;
 
 -- Retrieve sale order summary with optional filters
+DROP FUNCTION IF EXISTS get_sale_order_summary(DATE, DATE, VARCHAR, CHAR, VARCHAR, VARCHAR);
+
 CREATE OR REPLACE FUNCTION get_sale_order_summary(
-    IN p_start_date DATE DEFAULT NULL,
-    IN p_end_date DATE DEFAULT NULL,
-    IN p_status VARCHAR(50) DEFAULT NULL
+    p_start_date   DATE,
+    p_end_date     DATE,
+    p_status       VARCHAR(10),
+    p_gender       CHAR(1),
+    p_product_type VARCHAR(50),
+    p_sort_by      VARCHAR(20)
 )
 RETURNS TABLE (
-    status VARCHAR(50),
-    gender CHAR(1),
-    total_orders BIGINT,
-    total_items_sold BIGINT,
-    total_revenue NUMERIC(12, 2)
+    status          VARCHAR(10),
+    gender          CHAR(1),
+    product_type    VARCHAR(50),
+    total_orders    BIGINT,
+    total_items     NUMERIC,
+    total_revenue   NUMERIC,
+    latest_order_dt TIMESTAMP
 )
 AS $$
 BEGIN
     RETURN QUERY
-    SELECT 
+    SELECT
         so.status,
         m.gender,
-        COUNT(DISTINCT so.id) AS total_orders,
-        SUM(soi.quantity) AS total_items_sold,
-        SUM(soi.quantity * p.unit_price)::NUMERIC(12, 2) AS total_revenue
+        p.product_type,
+        COUNT(DISTINCT so.id)             AS total_orders,
+        SUM(soi.quantity)                 AS total_items,
+        SUM(soi.quantity * p.unit_price)  AS total_revenue,
+        MAX(so.order_datetime)            AS latest_order_dt
     FROM sale_order so
-    JOIN member m ON so.member_id = m.id
-    JOIN sale_order_item soi ON so.id = soi.sale_order_id
-    JOIN product p ON soi.product_id = p.id
-    WHERE (p_start_date IS NULL OR so.order_datetime::DATE >= p_start_date)
-      AND (p_end_date IS NULL OR so.order_datetime::DATE <= p_end_date)
-      AND (p_status IS NULL OR UPPER(so.status) = UPPER(p_status))
-    GROUP BY so.status, m.gender
-    ORDER BY total_revenue DESC;
+    JOIN member m            ON m.id = so.member_id
+    JOIN sale_order_item soi ON soi.sale_order_id = so.id
+    JOIN product p           ON p.id = soi.product_id
+    WHERE (p_start_date IS NULL   OR DATE_TRUNC('day', so.order_datetime) >= p_start_date)
+      AND (p_end_date IS NULL     OR DATE_TRUNC('day', so.order_datetime) <= p_end_date)
+      AND (p_status IS NULL       OR UPPER(so.status) = UPPER(p_status))
+      AND (p_gender IS NULL       OR UPPER(m.gender) = UPPER(p_gender))
+      AND (p_product_type IS NULL OR UPPER(p.product_type) = UPPER(p_product_type))
+    GROUP BY so.status, m.gender, p.product_type
+    ORDER BY
+        CASE WHEN p_sort_by = 'revenue_desc' THEN SUM(soi.quantity * p.unit_price) END DESC,
+        CASE WHEN p_sort_by = 'revenue_asc'  THEN SUM(soi.quantity * p.unit_price) END ASC,
+        CASE WHEN p_sort_by = 'orders_desc'  THEN COUNT(DISTINCT so.id) END DESC,
+        CASE WHEN p_sort_by = 'latest_date'  THEN MAX(so.order_datetime) END DESC;
 END;
 $$
 LANGUAGE plpgsql;
