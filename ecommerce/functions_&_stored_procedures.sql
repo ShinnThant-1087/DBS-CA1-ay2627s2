@@ -189,17 +189,17 @@ BEGIN
     END IF;
 
     -- Verify review exists
-    SELECT COUNT(*) INTO v_author_id
+    SELECT r.member_id INTO v_author_id
     FROM reviews r
     WHERE r.id = p_review_id;
 
-    IF v_author_id = 0 THEN
+    IF v_author_id IS NULL THEN
         RAISE EXCEPTION 'Review does not exist.';
     END IF;
 
     IF p_og_comment_id IS NULL THEN
         -- Top-level comment: review author cannot comment on their own review
-        IF p_member_id = v_review_author_id THEN
+        IF p_member_id = v_author_id THEN
             RAISE EXCEPTION 'Review authors cannot post top-level comments on their own reviews.';
         END IF;
     ELSE
