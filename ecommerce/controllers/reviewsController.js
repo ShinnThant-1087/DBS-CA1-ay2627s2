@@ -1,4 +1,4 @@
-const reviewsModel = require("../models/reviews");
+const reviewsModel = require("../models/reviewsModel");
 
 module.exports.create = (req, res) => {
   const memberId = req.user.id;

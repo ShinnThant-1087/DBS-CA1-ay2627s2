@@ -1,10 +1,28 @@
 const saleOrdersModel = require("../models/ordersModel");
 
-module.exports.getSummary = (req, res) => {
-  const { startDate, endDate, status } = req.query;
+module.exports.getSaleOrderSummary = async (req, res) => {
+  try {
+    const { startDate, endDate, status, gender, productType, sortBy } =
+      req.query;
 
-  saleOrdersModel
-    .getSummary(startDate, endDate, status)
-    .then((summary) => res.status(200).json({ summary }))
-    .catch((err) => res.status(500).json({ error: err.message }));
+    const rows = await saleOrdersModel.getSaleOrderSummary(
+      startDate,
+      endDate,
+      status,
+      gender,
+      productType,
+      sortBy,
+    );
+
+    return res.status(200).json({
+      success: true,
+      data: rows,
+    });
+  } catch (err) {
+    console.error("Error in getSaleOrderSummary:", err);
+    return res.status(500).json({
+      success: false,
+      message: "Server error.",
+    });
+  }
 };

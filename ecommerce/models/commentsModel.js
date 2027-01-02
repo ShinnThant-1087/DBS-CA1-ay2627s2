@@ -1,4 +1,4 @@
-const { query } = require("../database");
+const { query } = require("../config/database");
 
 module.exports.create = (reviewId, memberId, ogCommentId, commentText) =>
   query("CALL create_comment($1, $2, $3, $4)", [

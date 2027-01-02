@@ -1,4 +1,4 @@
-const { query } = require("../database");
+const { query } = require("../config/database");
 
 module.exports.create = function create(
   memberId,

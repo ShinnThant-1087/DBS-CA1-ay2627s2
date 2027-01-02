@@ -1,13 +1,13 @@
 const express = require("express");
 const router = express.Router();
 const saleOrdersController = require("../controllers/ordersController");
-const { verifyToken, verifyAdmin } = require("../middleware/jwtMiddleware");
+const { verifyToken, verifyAdmin } = require("../middleware/auth");
 
 router.get(
   "/summary",
   verifyToken,
   verifyAdmin,
-  saleOrdersController.getSummary,
+  saleOrdersController.getSaleOrderSummary,
 );
 
 module.exports = router;
